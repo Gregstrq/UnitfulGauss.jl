@@ -1,0 +1,19 @@
+name = "UnitfulGauss"
+uuid = "c51fb484-b8fd-4959-9bde-858457374af6"
+version = "0.1.0"
+authors = ["Grigory Starkov <grigorii.starkov@gmail.com>"]
+
+[deps]
+Reexport = "189a3867-3050-52da-a836-e630ba90ab69"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+
+[compat]
+Reexport = "1.2.2"
+Unitful = "1.28.0"
+julia = "1.6"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]
