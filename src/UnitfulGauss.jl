@@ -3,22 +3,10 @@ module UnitfulGauss
 using Reexport
 @reexport using Unitful
 
-import Unitful:
-    @derived_dimension,
-    @unit,
-    𝐋,
-    𝐌,
-    𝐓,
-    𝚯,
-    𝐉,
-    𝐍,
-    cm,
-    g,
-    erg,
-    dyn,
-    s,
-    K,
-    mol
+import Unitful: @derived_dimension, @unit, sortexp, prefix, abbr, power,
+                𝐋, 𝐌, 𝐓, 𝚯, 𝐉, 𝐍,
+                cm, g, erg, dyn, s, K, mol
+
 for dim_name in ["Area", "Volume", "Density", "Frequency", "Velocity", "Acceleration",
                  "Force", "Pressure", "Energy", "Momentum", "Power", "Action", "DynamicViscosity",
                  "KinematicViscosity", "Wavenumber", "Molarity", "Molality", "MolarMass", "MassFlow", "MolarFlow", "VolumeFlow"],
@@ -79,7 +67,22 @@ macro ug_str(unit)
     esc(Unitful.lookup_units(_lookup_unitmods(), ex))
 end
 
-_parse_units(u::Unitful.FreeUnits) = Meta.parse(replace(u|>string|>strip, r"\s+" => "*"))
+
+#   This function overrides the pretty printing of powers that show(io, x::UnitLike)
+#   has on MacOs system. 
+function _parse_units(u::Unitful.FreeUnits)
+    io = IOBuffer(sizehint=8)
+    isfirst = true
+    for y in sortexp(u)
+        isfirst || print(io, "*")
+        print(io, prefix(y))
+        print(io, abbr(y))
+        print(io, power(y)==1//1 ? "" : "^($(power(y)))")
+        isfirst = false
+    end
+    return Meta.parse(String(take!(io)))
+end
+#_parse_units(u::Unitful.FreeUnits) = Meta.parse(replace(u|>string|>strip, r"\s+" => "*"))
 
 _translate_units(u::Unitful.FreeUnits, map_dict::Dict{Symbol,Symbol}) = _map_units(_parse_units(u), map_dict)
 
@@ -101,6 +104,7 @@ to_gauss(3u\"V/cm\") == 3ug\"V/cm\"
 
 See also: [`UnitfulGauss.@ug_str`](@ref), [`UnitfulGauss.to_si`](@ref)."
 to_gauss(x::Number) = x
+to_gauss(x::Unitful.FreeUnits{N,D, <:Unitful.Affine}) where {N,D} = x
 to_gauss(u::Unitful.FreeUnits) = _eval_units(_translate_units(u, _to_gauss_dict))
 to_gauss(x::Unitful.AbstractQuantity) = Unitful.ustrip(x) * to_gauss(Unitful.unit(x))
 
@@ -120,6 +124,7 @@ to_si(3ug\"V/cm\") == 3u\"V/cm\"
 
 See also: [`UnitfulGauss.@ug_str`](@ref), [`UnitfulGauss.to_gauss`](@ref)."
 to_si(x::Number) = x
+to_si(x::Unitful.FreeUnits{N,D, <:Unitful.Affine}) where {N,D} = x
 to_si(u::Unitful.FreeUnits) = _eval_units(_translate_units(u, _to_si_dict))
 to_si(x::Unitful.AbstractQuantity) = Unitful.ustrip(x) * to_si(Unitful.unit(x))
 
